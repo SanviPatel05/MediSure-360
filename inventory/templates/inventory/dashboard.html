@@ -1,0 +1,42 @@
+{% extends 'inventory/base.html' %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h2>Dashboard</h2>
+<hr>
+<div class="row">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary mb-3">
+            <div class="card-header">Total Medicines in Stock</div>
+            <div class="card-body">
+                <h5 class="card-title">{{ total_medicines }}</h5>
+                <p class="card-text">Total unique medicine batches.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <a href="{% url 'low_stock_alert' %}" style="text-decoration: none;">
+            <div class="card text-white bg-warning mb-3">
+                <div class="card-header">Low Stock Warning</div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ low_stock_count }}</h5>
+                    <p class="card-text">Items are running low.</p>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-md-4">
+        <a href="{% url 'expiry_alert' %}" style="text-decoration: none;">
+            <div class="card text-white bg-danger mb-3">
+                <div class="card-header">Expiry Date Alert</div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ expiring_soon_count }}</h5>
+                    <p class="card-text">Items expiring within 30 days.</p>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+{% endblock %}

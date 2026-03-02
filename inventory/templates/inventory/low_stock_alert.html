@@ -1,0 +1,33 @@
+{% extends 'inventory/base.html' %}
+{% block title %}Low Stock Alert{% endblock %}
+
+{% block content %}
+<h2>Low Stock Alert (Quantity <= 10)</h2>
+<hr>
+<table class="table table-warning table-hover">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Batch No.</th>
+            <th>Quantity Left</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for medicine in medicines %}
+        <tr>
+            <td>{{ medicine.name }}</td>
+            <td>{{ medicine.batch_number }}</td>
+            <td>{{ medicine.quantity_in_stock }}</td>
+            <td>
+                <a href="{% url 'update_medicine' medicine.pk %}" class="btn btn-sm btn-info">Update Stock</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="4" class="text-center">No medicines are low on stock.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

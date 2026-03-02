@@ -1,0 +1,171 @@
+{% extends 'inventory/base.html' %}
+{% block title %}Point of Sale{% endblock %}
+
+{% block content %}
+<style>
+    #search-results {
+        position: absolute; background-color: white; border: 1px solid #ccc;
+        border-top: none; z-index: 1000; width: 100%;
+        max-height: 250px; overflow-y: auto;
+    }
+    .search-result-item {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 0.75rem 1.25rem; border-bottom: 1px solid #eee;
+    }
+    .search-result-item:hover { background-color: #f8f9fa; }
+    .no-results { padding: 0.75rem 1.25rem; color: #6c757d; }
+    .quantity-input { width: 60px; text-align: center; }
+</style>
+
+<div class="row">
+    <div class="col-md-8">
+        <h3>Point of Sale</h3>
+        <hr>
+        <div class="mb-3 position-relative">
+            <input type="text" id="medicine-search" class="form-control" placeholder="Search for Medicine by name...">
+            <div id="search-results" style="display: none;"></div>
+        </div>
+        <h4>Current Bill</h4>
+        <div class="card">
+            <div class="card-body">
+                {% if not cart_items %}
+                    <p class="text-muted">The bill is empty. Search for a medicine to add it.</p>
+                {% else %}
+                    <table class="table table-striped">
+                        <thead>
+                            <tr><th>Medicine</th><th>Quantity</th><th>Price</th><th>Subtotal</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for item in cart_items %}
+                            <tr>
+                                <td>{{ item.name }}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>${{ item.price|floatformat:2 }}</td>
+                                <td>${{ item.subtotal|floatformat:2 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <h3>Bill Summary</h3>
+        <hr>
+        <div class="card bg-light">
+            <div class="card-body">
+                <h4 class="card-title">Total Amount</h4>
+                <h2 class="display-5 text-success">${{ cart_total|floatformat:2 }}</h2>
+                <hr>
+                <form action="{% url 'process_sale' %}" method="post" class="d-grid gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-lg" {% if not cart_items %}disabled{% endif %}>
+                        Finalize & Generate Bill
+                    </button>
+                </form>
+                <a href="{% url 'clear_cart' %}" class="btn btn-outline-danger btn-sm mt-2 w-100">Clear Bill</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('medicine-search');
+    const searchResults = document.getElementById('search-results');
+
+    searchInput.addEventListener('keyup', function() {
+        const query = searchInput.value.trim();
+        if (query.length < 2) {
+            searchResults.innerHTML = '';
+            searchResults.style.display = 'none';
+            return;
+        }
+
+        fetch(`/pos/search/?query=${query}`)
+            .then(response => response.json())
+            .then(data => {
+                searchResults.innerHTML = '';
+                if (data.length > 0) {
+                    data.forEach(med => {
+                        const itemDiv = document.createElement('div');
+                        itemDiv.className = 'search-result-item';
+
+                        const textSpan = document.createElement('span');
+                        textSpan.textContent = `${med.name} - (Stock: ${med.stock})`;
+
+                        // Create a container for the input and button
+                        const actionContainer = document.createElement('div');
+                        actionContainer.className = 'd-flex align-items-center';
+
+                        // Create the quantity input field
+                        const quantityInput = document.createElement('input');
+                        quantityInput.type = 'number';
+                        quantityInput.className = 'form-control form-control-sm quantity-input me-2';
+                        quantityInput.value = 1;
+                        quantityInput.min = 1;
+                        quantityInput.max = med.stock; // Set max quantity to available stock
+
+                        // Create the "Add to Bill" button
+                        const addButton = document.createElement('button');
+                        addButton.className = 'btn btn-sm btn-outline-success';
+                        addButton.textContent = 'Add';
+
+                        // Event listener for the "Add" button
+                        addButton.addEventListener('click', function() {
+                            const quantity = parseInt(quantityInput.value, 10);
+                            addToCart(med.id, quantity);
+                        });
+
+                        actionContainer.appendChild(quantityInput);
+                        actionContainer.appendChild(addButton);
+                        itemDiv.appendChild(textSpan);
+                        itemDiv.appendChild(actionContainer);
+                        searchResults.appendChild(itemDiv);
+                    });
+                    searchResults.style.display = 'block';
+                } else {
+                    searchResults.innerHTML = '<div class="no-results">No medicines found.</div>';
+                    searchResults.style.display = 'block';
+                }
+            });
+    });
+
+    // Modified function to send both medicineId and quantity
+    function addToCart(medicineId, quantity) {
+        if (!quantity || quantity < 1) {
+            alert("Please enter a valid quantity.");
+            return;
+        }
+
+        fetch("{% url 'add_to_cart' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                medicine_id: medicineId,
+                quantity: quantity
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                window.location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        });
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!searchResults.contains(e.target) && e.target !== searchInput) {
+            searchResults.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

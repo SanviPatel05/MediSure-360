@@ -1,0 +1,13 @@
+{% extends 'inventory/base.html' %}
+{% block title %}Update Medicine{% endblock %}
+
+{% block content %}
+<h2>Update Medicine Details</h2>
+<hr>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Update Medicine</button>
+    <a href="{% url 'inventory_list' %}" class="btn btn-secondary">Cancel</a>
+</form>
+{% endblock %}
